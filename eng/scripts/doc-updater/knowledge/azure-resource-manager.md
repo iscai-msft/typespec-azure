@@ -164,11 +164,19 @@ Identity paths are matched case-insensitively for literal segments and by positi
 - `no-query-in-point-op` allows only `api-version` (case-insensitively) on GET, PUT, PATCH, and DELETE resource-instance paths.
 - `no-query-in-post` allows only `api-version` on POST operations; other inputs belong in the request body.
 - `list-operation-missing-pageable` requires collection GET operations to use TypeSpec paging metadata with a continuation link. Standard ARM list operation templates supply this metadata.
-- `list-response-envelope` requires collection GET response models to contain exactly `value` and `nextLink`.
+- `list-response-envelope` requires eligible ARM list response models to contain exactly array-valued `value` and `nextLink`. It covers ARM-provider collection GET paths and authored `@list` operations with `@nextLink` paging metadata, including POST list actions.
 - `use-application-json-content-type` requires `application/json` request and response bodies in ARM provider namespaces.
 - `use-model-request-body` requires non-multipart request bodies to use plain models without indexers.
 - `no-tenant-level-apis` reports ARM PUT routes beginning with `/providers`, except the `/operations` endpoint.
 - `lro-response-mismatch` validates that PUT and PATCH final results match the resource type, DELETE final results are `void`, and POST final results match successful response bodies.
+- `scope-path-segment-casing` requires exact `subscriptions` and `resourceGroups` path segment casing.
+- `resource-missing-read` requires a resource with create or update lifecycle metadata to also define read lifecycle metadata.
+- `use-resource-path-for-put` requires PUT paths to end in resource type/name pairs after the provider namespace.
+- `use-standard-response-codes` allows only `200`, `201`, `202`, `204`, and `default`; GET operations inside services must include `200` and may only add `202` or `default`.
+- `use-scope-for-extension-routing` is an RPaaS-specific opt-in rule that rejects paths with more than one case-sensitive `/providers/` segment.
+- `no-tags-on-proxy-resource` rejects JSON envelope property `tags` on registered non-tracked resources, including proxy and extension resources.
+
+In the `@azure-tools/typespec-azure-rulesets/resource-manager` ruleset, `resource-missing-read`, `no-tags-on-proxy-resource`, `use-resource-path-for-put`, `use-standard-response-codes`, and `use-scope-for-extension-routing` are disabled and must be enabled explicitly. The ARM package's own `all` ruleset enables all of these except `use-scope-for-extension-routing`.
 
 When these rules are added or promoted, update both the generated linter reference and the manually maintained rule evaluation and RPC coverage guides.
 
