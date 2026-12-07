@@ -92,8 +92,8 @@ The selected result contains only declarations available in that version. Return
 models, operations, properties, and HTTP metadata come from the projected version graph, so they
 also reflect versioned renames, type changes, optionality changes, and return-type changes.
 
-An unknown version or a version supplied for a transiently versioned service reports a diagnostic
-and returns an empty provider result.
+An unknown version, a version supplied for an unversioned service, or a version supplied for a
+transiently versioned service reports a diagnostic and returns an empty provider result.
 
 Reuse the same compiled `Program` when resolving several versions:
 
@@ -123,9 +123,12 @@ import {
   type ArmServiceVersionSelection,
 } from "@azure-tools/typespec-azure-resource-manager";
 
-const serviceVersions: ArmServiceVersionSelection[] = listServices(context.program)
+const serviceVersions: ArmServiceVersionSelection[] = listServices(
+  context.program,
+)
   .filter(
-    ({ type: namespace }) => getArmProviderNamespace(context.program, namespace) !== undefined,
+    ({ type: namespace }) =>
+      getArmProviderNamespace(context.program, namespace) !== undefined,
   )
   .map(({ type: namespace }) => {
     const version = getAllVersions(context.program, namespace)?.at(-1);
@@ -164,7 +167,9 @@ const version = getAllVersions(context.program, namespace)?.find(
   (candidate) => candidate.value === configuredVersion,
 );
 if (version === undefined) {
-  throw new Error(`Version ${configuredVersion} was not found for ${configuredNamespace}.`);
+  throw new Error(
+    `Version ${configuredVersion} was not found for ${configuredNamespace}.`,
+  );
 }
 
 const provider = resolveArmResources(context.program, {
@@ -183,14 +188,19 @@ applied to the logical ARM metadata:
 
 ```ts
 import { resolveArmResources } from "@azure-tools/typespec-azure-resource-manager";
-import { createSdkContext, getLibraryName } from "@azure-tools/typespec-client-generator-core";
+import {
+  createSdkContext,
+  getLibraryName,
+} from "@azure-tools/typespec-client-generator-core";
 
 const sdkContext = await createSdkContext(context, "@azure-tools/my-emitter");
 
 const provider = resolveArmResources(context.program, {
   version: "2025-01-01",
   nameResolver: ({ kind, type }) =>
-    kind === "resource" || type === undefined ? undefined : getLibraryName(sdkContext, type),
+    kind === "resource" || type === undefined
+      ? undefined
+      : getLibraryName(sdkContext, type),
 });
 ```
 
