@@ -164,11 +164,19 @@ Identity paths are matched case-insensitively for literal segments and by positi
 - `no-query-in-point-op` allows only `api-version` (case-insensitively) on GET, PUT, PATCH, and DELETE resource-instance paths.
 - `no-query-in-post` allows only `api-version` on POST operations; other inputs belong in the request body.
 - `list-operation-missing-pageable` requires collection GET operations to use TypeSpec paging metadata with a continuation link. Standard ARM list operation templates supply this metadata.
-- `list-response-envelope` requires collection GET response models to contain exactly `value` and `nextLink`.
+- `list-response-envelope` requires ARM list response models to contain exactly an array-valued `value` and `nextLink`. It covers provider collection GET paths and authored `@list` operations with `@nextLink` paging metadata, including POST list actions.
 - `use-application-json-content-type` requires `application/json` request and response bodies in ARM provider namespaces.
 - `use-model-request-body` requires non-multipart request bodies to use plain models without indexers.
 - `no-tenant-level-apis` reports ARM PUT routes beginning with `/providers`, except the `/operations` endpoint.
 - `lro-response-mismatch` validates that PUT and PATCH final results match the resource type, DELETE final results are `void`, and POST final results match successful response bodies.
+- `scope-path-segment-casing` requires exact `subscriptions` and `resourceGroups` path segment casing.
+- `resource-missing-read` requires a registered read operation when a resource has a registered create or update operation.
+- `use-resource-path-for-put` requires PUT paths to end in resource type/name pairs after the provider namespace.
+- `use-standard-response-codes` allows only `200`, `201`, `202`, `204`, and default responses; service GET operations must include `200` and may add only `202` or default.
+- `no-tags-on-proxy-resource` rejects an envelope `tags` property on non-tracked resources.
+- `use-scope-for-extension-routing` is an opt-in RPaaS rule that rejects paths with more than one literal, case-sensitive `/providers/` segment. It is not a general ARM path restriction.
+
+The Azure resource-manager ruleset currently leaves these newly migrated rules disabled: `scope-path-segment-casing`, `resource-missing-read`, `use-resource-path-for-put`, `use-standard-response-codes`, `no-tags-on-proxy-resource`, and `use-scope-for-extension-routing`.
 
 When these rules are added or promoted, update both the generated linter reference and the manually maintained rule evaluation and RPC coverage guides.
 
@@ -177,6 +185,16 @@ The `lro-response-mismatch` implementation has a detailed adjacent Markdown file
 ## Feature Files
 
 The internal `getFeatureFileSet` accessor returns the enum configured by `@featureFiles`, or `undefined` when the decorator is absent. The `arm-feature-file-usage-discourage` rule tests for `undefined`; an empty or otherwise falsey-looking enum state still represents configured feature files.
+
+## resolveArmResources Consumer API
+
+- `resolveArmResources(program)` returns the multi-version declaration view for the resolved ARM provider namespace.
+- `resolveArmResources(program, { version })` projects one exact service version. Unknown versions, unversioned services, transient versioning, or projection failures report diagnostics and return an empty provider.
+- `resolveArmResources(program, { serviceVersions })` combines exact `Namespace`/`Version` selections for independently versioned ARM services. The selection must be non-empty, contain each namespace once, use ARM provider namespaces, and pair each namespace with its own registered `Version`.
+- The `version` and `serviceVersions` options are mutually exclusive.
+- Public `ResolvedResource.kind` is only `"Tracked"` or `"Proxy"`; extension and other non-tracked structural kinds are presented as proxy resources.
+- `nameResolver` customizes logical `resource-model`, `resource`, `operation`, and `operation-group` names without changing HTTP paths, serialized names, resource type segments, singleton keys, or ARM identity. Return `undefined` to keep the default; an empty string produces a diagnostic and preserves the default.
+- Version projections and structural metadata are cached per compiled `Program`; customized naming results are copied and are not shared across calls.
 
 ## Documentation Feedback
 
