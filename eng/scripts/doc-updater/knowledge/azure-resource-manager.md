@@ -164,11 +164,19 @@ Identity paths are matched case-insensitively for literal segments and by positi
 - `no-query-in-point-op` allows only `api-version` (case-insensitively) on GET, PUT, PATCH, and DELETE resource-instance paths.
 - `no-query-in-post` allows only `api-version` on POST operations; other inputs belong in the request body.
 - `list-operation-missing-pageable` requires collection GET operations to use TypeSpec paging metadata with a continuation link. Standard ARM list operation templates supply this metadata.
-- `list-response-envelope` requires collection GET response models to contain exactly `value` and `nextLink`.
+- `list-response-envelope` covers ARM-provider collection GET paths and authored paged `@list` operations with `@nextLink`, including POST lists and provider-free operations. It requires inherited envelope properties to resolve to exactly `value` and `nextLink`, with an array-valued `value` and the standard `nextLink` name.
 - `use-application-json-content-type` requires `application/json` request and response bodies in ARM provider namespaces.
 - `use-model-request-body` requires non-multipart request bodies to use plain models without indexers.
 - `no-tenant-level-apis` reports ARM PUT routes beginning with `/providers`, except the `/operations` endpoint.
 - `lro-response-mismatch` validates that PUT and PATCH final results match the resource type, DELETE final results are `void`, and POST final results match successful response bodies.
+- `scope-path-segment-casing` requires complete path segments to use exact `subscriptions` and `resourceGroups` casing.
+- `resource-missing-read` requires a registered read when a resource has a registered create or update lifecycle operation. It reports once per resource and exempts resources with a discriminator ancestor.
+- `use-resource-path-for-put` checks project PUT operations, including custom operations, for repeated resource type/name pairs after the provider namespace.
+- `use-standard-response-codes` allows only `200`, `201`, `202`, `204`, and default generally. GET operations inside a service must include `200` and may add only `202` or default.
+- `use-scope-for-extension-routing` is an opt-in RPaaS rule that reports concrete operations with more than one case-sensitive `/providers/` segment. It is the only registered ARM rule disabled in the `all` ruleset.
+- `no-tags-on-proxy-resource` rejects the JSON envelope property `tags` on registered non-tracked resources, including inherited and `@encodedName` properties. It does not inspect a resource-specific `properties.tags`.
+
+All registered rules except `use-scope-for-extension-routing` are enabled by the `@azure-tools/typespec-azure-resource-manager/all` ruleset.
 
 When these rules are added or promoted, update both the generated linter reference and the manually maintained rule evaluation and RPC coverage guides.
 

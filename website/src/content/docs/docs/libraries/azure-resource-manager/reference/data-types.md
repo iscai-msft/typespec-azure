@@ -690,7 +690,7 @@ model Azure.ResourceManager.EncryptionProperty
 
 ```typespec
 model Foo is TrackedResource<FooProperties> {
-  ...Encryption;
+  ...EncryptionProperty;
 }
 ```
 
@@ -789,12 +789,7 @@ model Azure.ResourceManager.ExtensionResource<Properties, PropertiesOptional>
 
 ```typespec
 model PetInstance is ExtensionResource<PetProperties> {
-  @key
-  @path
-  @segment("petInstances")
-  @pattern("^[a-zA-Z0-9-]{3,24}$")
-  @visibility(Lifecycle.Read)
-  name: string;
+  ...ResourceNameParameter<PetInstance>;
 }
 ```
 
@@ -1242,12 +1237,7 @@ model Azure.ResourceManager.ResourceNameParameter<Resource, KeyName, SegmentName
 
 ```typespec
 model Employee is TrackedResource<EmployeeProperties> {
-  ...ResourceNameParameter<
-    Resource = Employee,
-    KeyName = "employeeName",
-    SegmentName = "employees",
-    NamePattern = "^[^<>%&:?#/\\\\]+$"
-  >;
+  ...ResourceNameParameter<Resource = Employee, NamePattern = "^[^<>%&:?#/\\\\]+$">;
 }
 ```
 
