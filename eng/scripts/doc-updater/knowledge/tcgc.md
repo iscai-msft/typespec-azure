@@ -309,6 +309,34 @@ namespace (@clientNamespace), naming (@clientName), overload, structure (@client
 - The incremental `changes.commits[].diff` only contains `packages/typespec-client-generator-core/src/` (source) diffs — NOT the doc files those same PRs may have changed. So a source PR that adds a linter rule, reference table row, or howto section will already have those docs in the tree at checkout. Always check the current doc state before adding; the doc work may already be done, leaving only cross-cutting howto notes for you.
 - Validation/diagnostic-only changes (new warnings/errors) and linter rules do not need Spector coverage — Spector demonstrates positive wire-level client generation, not error conditions. Document them as `:::caution`/`:::note` admonitions in the relevant howto section instead of new `<ClientTabs>` blocks.
 
+## Unified Example Loading (December 2026)
+
+- With no explicit `examples-dir`, TCGC discovers unified `examples.yaml` and direct YAML files under `examples/`. Multi-service packages discover them independently under service-named directories.
+- Unified examples are validated and resolved against the complete TypeSpec service version order, then selected using each service's resolved SDK API version. Operation-key matching is case-insensitive and follows language-independent client renaming and source-operation chains.
+- Unified input is authoritative per service: invalid YAML/schema/placement/version data skips that service's examples without falling back to JSON. Services without unified files retain the legacy version-aware JSON fallback. An explicit `examples-dir` disables unified discovery and remains JSON-only.
+- Unified and legacy inputs share the existing typed example conversion. `SdkHttpOperationExample.filePath` is project-relative and appends `#<id>` for unified examples with explicit IDs. Duplicate resolved titles are retained with `_2`, `_3`, and later suffixes.
+- This is emitter-consumed example metadata and loading behavior, not a new wire contract; existing Spector request/response example scenarios remain sufficient.
+
+## SdkUnionType Variant Identity (December 2026)
+
+- `SdkUnionType.variants` is an ordered `Map<string | symbol, SdkType>`. Declared named alternatives keep their raw TypeSpec names; unnamed/default and synthesized alternatives use unique symbols. Null is excluded because `SdkNullableType` carries nullability.
+- `variantTypes` remains a compatibility array and is exactly the ordered values view of `variants`. Multiple keys may intentionally reference the same SDK type, preserving distinct discriminated tags.
+- `tcgc-output.yaml` serializes the map as ordered `{ name?, type }` entries so symbol-keyed alternatives survive export.
+- This is type-graph metadata only. It needs emitter documentation and unit coverage, not a Spector carrier scenario.
+
+## Inline Discriminated Union Projection (December 2026)
+
+- `createSdkContext` converts eligible inline `@discriminated(#{ envelope: "none" })` unions with an explicit model constraint into the existing polymorphic base-model representation by default. Emitters needing native unions can set `convertDiscriminatedUnionsToModels: false`.
+- Recursive, container, nullable, cached, and template-instantiated uses are rewritten consistently to the projected base. Compatible unions can share and combine one base hierarchy; conflicts report diagnostics rather than silently replacing tags.
+- Reused or synthesized discriminator properties preserve client naming (including `exact()`), enum typing, XML/serialization metadata, and access/usage propagation.
+- This projection changes emitter metadata but not shared HTTP behavior, so detailed unit tests and `guideline.md` are the right coverage; do not add Spector-only carrier operations.
+
+## use-correct-verb Linter (December 2026)
+
+- `use-correct-verb` replaces `use-create-for-put` and checks common SDK names for PUT (`create`), PATCH (`update`), and DELETE (`delete`) case-insensitively.
+- It uses the unscoped TCGC library name. Scoped overrides and OpenAPI operation IDs cannot hide an invalid common name. It checks concrete endpoints in explicit services (including nested namespaces/interfaces) and the direct implicit global service, while excluding templates and client-only declarations outside a service.
+- The rule is disabled by default in the `client-sdk` ruleset. It is validation-only and does not require Spector coverage.
+
 ## Feedback Lessons (PR #4683)
 
 - In versioning (and any API-version) examples, use realistic **date-based** api-version identifiers (e.g. `2024-01-01`, enum members like `v2024_01_01: "2024-01-01"`) — NOT placeholder names like `av1`/`bv1`. Human reviewers rewrote placeholder versions to date-based ones. Keep the enum member name and its string value consistent (e.g. `v2024_05_01: "2024-05-01"`).
