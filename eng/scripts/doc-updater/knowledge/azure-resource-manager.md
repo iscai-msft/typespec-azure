@@ -164,13 +164,21 @@ Identity paths are matched case-insensitively for literal segments and by positi
 - `no-query-in-point-op` allows only `api-version` (case-insensitively) on GET, PUT, PATCH, and DELETE resource-instance paths.
 - `no-query-in-post` allows only `api-version` on POST operations; other inputs belong in the request body.
 - `list-operation-missing-pageable` requires collection GET operations to use TypeSpec paging metadata with a continuation link. Standard ARM list operation templates supply this metadata.
-- `list-response-envelope` requires collection GET response models to contain exactly `value` and `nextLink`.
+- `list-response-envelope` checks both ARM-provider collection GET paths and authored paged `@list` operations with `@nextLink`, including POST lists and provider-free operations. The response must use an array-valued `value` and the standard `nextLink` envelope, including inherited properties.
 - `use-application-json-content-type` requires `application/json` request and response bodies in ARM provider namespaces.
 - `use-model-request-body` requires non-multipart request bodies to use plain models without indexers.
 - `no-tenant-level-apis` reports ARM PUT routes beginning with `/providers`, except the `/operations` endpoint.
 - `lro-response-mismatch` validates that PUT and PATCH final results match the resource type, DELETE final results are `void`, and POST final results match successful response bodies.
+- `scope-path-segment-casing` requires exact `subscriptions` and `resourceGroups` path-segment casing.
+- `resource-missing-read` requires a resource with create or update lifecycle metadata to also have a registered read operation. A list operation is not a substitute.
+- `use-resource-path-for-put` requires project PUT paths to end in resource type/name pairs after the provider namespace.
+- `use-standard-response-codes` allows only `200`, `201`, `202`, `204`, and default generally. GET operations inside services must include `200` and may only add `202` or default.
+- `no-tags-on-proxy-resource` rejects envelope `tags` on proxy, extension, and other non-tracked resources. It checks JSON names, including `@encodedName`, but not a `tags` field inside the resource properties bag.
+- `use-scope-for-extension-routing` is an opt-in RPaaS policy that rejects paths containing more than one case-sensitive `/providers/` segment. It is not a restriction on ordinary specific-parent ARM extension routes.
 
 When these rules are added or promoted, update both the generated linter reference and the manually maintained rule evaluation and RPC coverage guides.
+
+The `resource-manager` ruleset currently disables `list-response-envelope`, `scope-path-segment-casing`, `resource-missing-read`, `use-resource-path-for-put`, `use-standard-response-codes`, `no-tags-on-proxy-resource`, and `use-scope-for-extension-routing`. The ARM library's own `all` ruleset enables these rules except `use-scope-for-extension-routing`, which remains explicitly opt-in.
 
 The `lro-response-mismatch` implementation has a detailed adjacent Markdown file but no `docs` association in its TypeScript rule definition. Consequently, `pnpm regen-docs` generates only its short description. Fixing the association requires an edit under `packages/typespec-azure-resource-manager/src/rules/`.
 
@@ -181,3 +189,12 @@ The internal `getFeatureFileSet` accessor returns the enum configured by `@featu
 ## Documentation Feedback
 
 Use rendered documentation URLs for canonical sample links and link to canonical samples through the published samples site (`https://azure.github.io/typespec-azure/docs/samples/...`) rather than the repository source tree. In examples, omit every template argument that is equal to its declared default, including inferred `ResourceNameParameter` key, segment, and name-pattern values.
+
+## resolveArmResources Consumer API
+
+- With no options, `resolveArmResources(program)` returns the multi-version declaration view for the resolved ARM provider namespace.
+- `{ version: "..." }` projects one exact service version. Unknown versions, unversioned services, transient versioning, and projection failures report diagnostics and return an empty provider result.
+- `{ serviceVersions: [{ namespace, version }, ...] }` projects independently versioned ARM service namespaces and combines their resources and provider operations. The selection is atomic and is mutually exclusive with `version`.
+- Public `ResolvedResource.kind` is only `"Tracked"` or `"Proxy"`; extension and other non-tracked structural kinds are presented as proxy resources.
+- `nameResolver` customizes logical resource, operation, and operation-group metadata without changing HTTP paths, serialized names, resource type segments, or resource identity. Return `undefined` to preserve a default; an empty string reports a diagnostic and preserves the default.
+- `resource-model` naming runs for model operands used in derived resource names, while the final `resource` phase has precedence for a concrete resource occurrence. Use `resourceInstancePath` to distinguish repeated model/resource-type occurrences.

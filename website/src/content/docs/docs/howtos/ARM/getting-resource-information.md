@@ -92,8 +92,8 @@ The selected result contains only declarations available in that version. Return
 models, operations, properties, and HTTP metadata come from the projected version graph, so they
 also reflect versioned renames, type changes, optionality changes, and return-type changes.
 
-An unknown version or a version supplied for a transiently versioned service reports a diagnostic
-and returns an empty provider result.
+An unknown version, a version supplied for an unversioned or transiently versioned service, or a
+failed version projection reports a diagnostic and returns an empty provider result.
 
 Reuse the same compiled `Program` when resolving several versions:
 
@@ -144,9 +144,9 @@ const provider = resolveArmResources(context.program, { serviceVersions });
 declared version. If an emitter uses another policy, such as latest stable, apply that policy to the
 returned `Version[]` before creating the selection.
 
-The resolver projects every selected namespace at its own version and returns one combined
-`Provider`. A selection is atomic: if any namespace/version pair is invalid, the call reports a
-diagnostic and returns an empty provider result.
+The resolver projects every selected namespace at its own version and combines their resources and
+provider operations into one `Provider` result. A selection is atomic: if any namespace/version
+pair is invalid, the call reports a diagnostic and returns an empty provider result.
 
 If emitter configuration supplies strings, resolve them against the discovered objects before
 calling the resolver:
