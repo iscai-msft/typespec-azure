@@ -64,6 +64,12 @@ TCGC provides flags to control the client type graph style, such as enabling or 
 
 By default, `createSdkContext` converts eligible inline-discriminated unions to the existing polymorphic model representation. Emitters that use native discriminated unions, such as Rust, can opt out with `{ convertDiscriminatedUnionsToModels: false }` in the third argument to `createSdkContext`.
 
+### Examples
+
+Unless an emitter sets `examples-dir`, TCGC first looks for unified YAML examples in `examples.yaml` and direct `.yaml`/`.yml` files under `examples/`. In a package containing multiple services, each service uses its own service-named directory. Unified files are validated and resolved against the service's complete TypeSpec version lineage, then filtered for the API version selected for that service. Operation matching is case-insensitive and honors the same language-independent client naming and source-operation customizations used for legacy examples.
+
+When a service has any unified example files, those files are authoritative for that service. Invalid unified input skips that service's examples instead of falling back to JSON. If no unified files exist, TCGC loads legacy JSON examples from the existing version-aware `examples` directories. Setting `examples-dir` explicitly disables unified discovery and preserves JSON-only loading.
+
 ## TCGC Raw Types and Helpers
 
 In order to introduce the client concept, TCGC introduces some new raw types and helper functions.
@@ -241,6 +247,8 @@ For types in TypeSpec, TCGC provides several client types to represent them in a
 **Union Types:**
 
 - [`SdkUnionType`](../reference/js-api/interfaces/sdkuniontype/) represents a TCGC union type. It is typically converted from a TypeSpec [`Union`](https://typespec.io/docs/language-basics/unions/) type.
+- `SdkUnionType.variants` is the authoritative ordered mapping from each alternative's source key to its SDK type. Named alternatives retain their original, uncased string keys. Unnamed/default and synthesized alternatives use unique symbol keys. Explicit `null` alternatives are omitted because nullability is represented by an `SdkNullableType` wrapper. Different keys can reference the same SDK type.
+- `SdkUnionType.variantTypes` is retained as an ordered compatibility view and always has the same values, in the same order, as `variants.values()`. In exported `tcgc-output.yaml`, `variants` is serialized as an array of `{ name?, type }` entries so symbol-keyed alternatives are not lost.
 - When a TypeSpec union declares an `extends` constraint, `SdkUnionType.baseType` preserves that explicit constraint. TCGC does not infer `baseType` merely because all variants share a common ancestor. Usage, access, and serialization information propagate from the union to its explicit base type, including through nullable wrappers and other union constraints. This propagation does not include unrelated discriminated subtypes of a base model.
 
 #### Inline-discriminated union conversion
@@ -273,6 +281,8 @@ Ordinary unions, object-envelope unions, structural-only variants, unions withou
 
 Compatible unions sharing the same base share its SDK model and combined subtype map; the polymorphic representation does not enforce each union's subset separately. Synthesized inline discriminator properties also appear on directly used SDK variants. Disable conversion when an emitter needs union-specific serialization or exact alternative-set information.
 
+When TCGC reuses or synthesizes a discriminator property from a subtype, it preserves the source property's client name, `isExactName` flag, enum type, and serialization metadata. Emitters should consume that SDK property directly instead of reconstructing discriminator metadata from the compiler types.
+
 Do not combine `@discriminated` unions with `@discriminator` on their variant models or ancestors. Conversion reports `union-model-discriminator-conflict` for such hierarchies, including when both decorators use the same property name. Use one discriminator mechanism, or disable union conversion.
 
 **Model Types:**
@@ -297,6 +307,8 @@ Do not combine `@discriminated` unions with `@discriminator` on their variant mo
 Example types help model the examples that TypeSpec authors define to help users understand how to use the API. TCGC currently only supports examples based on HTTP payload, so the examples are available in `SdkHttpOperation.examples`.
 
 [`SdkHttpOperationExample`](../reference/js-api/interfaces/sdkhttpoperationexample/) represents an example. [`SdkHttpParameterExampleValue`](../reference/js-api/interfaces/sdkhttpparameterexamplevalue/), [`SdkHttpResponseExampleValue`](../reference/js-api/interfaces/sdkhttpresponseexamplevalue/), and [`SdkHttpResponseHeaderExampleValue`](../reference/js-api/interfaces/sdkhttpresponseheaderexamplevalue/) represent HTTP parameter, response body, and response header examples. Each type contains the example value and its corresponding definition type.
+
+Unified YAML and legacy JSON examples use the same typed-value conversion pipeline after loading. `SdkHttpOperationExample.name` is unique within its operation; when resolved unified lineages produce the same title, TCGC preserves each example by adding `_2`, `_3`, and so on. `filePath` is relative to the TypeSpec project root. For a unified example with an explicit ID, it has the form `<yaml-path>#<id>`; otherwise it is the JSON or YAML source path. Examples are ordered by `filePath`, then by `name` when multiple examples share a file.
 
 [`SdkExampleValue`](../reference/js-api/type-aliases/sdkexamplevalue/) represents an example value of different types. All related types are used to represent the example value of a definition type. One definition type may have different example value types.
 
