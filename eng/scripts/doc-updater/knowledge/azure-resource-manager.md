@@ -181,3 +181,31 @@ The internal `getFeatureFileSet` accessor returns the enum configured by `@featu
 ## Documentation Feedback
 
 Use rendered documentation URLs for canonical sample links and link to canonical samples through the published samples site (`https://azure.github.io/typespec-azure/docs/samples/...`) rather than the repository source tree. In examples, omit every template argument that is equal to its declared default, including inferred `ResourceNameParameter` key, segment, and name-pattern values.
+
+## ARM Ruleset Enablement
+
+The `@azure-tools/typespec-azure-resource-manager/all` ruleset enables every registered ARM rule except `use-scope-for-extension-routing`. The RPaaS-specific extension-routing rule must be enabled explicitly. In particular, `use-resource-path-for-put` and `use-standard-response-codes` are enabled by `all`; documentation must not describe them as disabled.
+
+## Migrated ARM Rules
+
+- `list-response-envelope` covers both ARM-provider collection GET paths and authored paged `@list` operations with `@nextLink`, including POST list actions. It requires an array-valued `value`, the standard `nextLink` name, and no additional envelope properties; inherited properties are included.
+- `scope-path-segment-casing` requires complete path segments to use the exact `subscriptions` and `resourceGroups` casing.
+- `resource-missing-read` requires a resource with create or update lifecycle operations to have an individual read operation.
+- `use-resource-path-for-put` requires PUT paths to end in resource type/name pairs after the provider namespace.
+- `use-standard-response-codes` allows only `200`, `201`, `202`, `204`, and `default`; GET operations inside services must include `200` and may only add `202` or `default`.
+- `no-tags-on-proxy-resource` rejects envelope `tags` on non-tracked resources. A `tags` field inside the resource-specific properties bag is not an ARM envelope tag.
+- `use-scope-for-extension-routing` is an opt-in RPaaS policy. It warns when a resolved path contains more than one literal, case-sensitive `/providers/` segment; ordinary ARM specific-parent extension paths remain supported.
+
+## Version-Aware Resource Resolution
+
+`resolveArmResources(program, options)` supports three presentation modes:
+
+- no options: the cached multi-version declaration view for the resolved ARM provider service;
+- `version: string`: one exact non-transient service version, projected with TypeSpec versioning; and
+- `serviceVersions: ArmServiceVersionSelection[]`: several ARM service namespaces, each paired with one of its registered `Version` objects, combined into one provider result.
+
+`version` and `serviceVersions` are mutually exclusive. Invalid, empty, duplicate, cross-namespace, non-ARM, non-versioned, transient, or unknown selections report diagnostics and return an empty provider result.
+
+The optional `nameResolver` customizes logical metadata only. Its request kinds are `resource-model`, `resource`, `operation`, and `operation-group`. It does not alter HTTP paths, serialized names, provider namespaces, ARM resource types, scopes, parents, or singleton keys. Return `undefined` to retain the default; an empty string reports a diagnostic and preserves the default. Customized results are copied from structural metadata rather than shared through the default-result cache.
+
+Public resolved resource kinds are now only `Tracked` and `Proxy`; extension, virtual, built-in, custom, and synthetic non-tracked resources are presented as `Proxy`. Resource identity remains the ARM resource type plus the instance path, while logical resource names can be derived from projected or consumer-renamed model names without changing wire identity.
