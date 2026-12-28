@@ -485,7 +485,7 @@ pnpm --filter "@azure-tools/typespec-<pkg>" regen-docs
 Create a changelog entry:
 
 ```bash
-pnpm change add
+pnpm run change add
 ```
 
 Choose:
@@ -676,7 +676,7 @@ website/
 | `pnpm format` fails            | Prettier plugin not built | Run `pnpm --filter "@typespec/prettier-plugin-typespec..." build` |
 | External Integration fails     | Rule flags existing specs | Fix the spec, suppress the rule, or use `typespec-next` as needed |
 | `regen-docs` shows changes     | Forgot `regen-docs`       | Run it and commit the output                                      |
-| Changeset missing              | `pnpm change add` not run | Run it and select the package                                     |
+| Changeset missing              | Changeset not added       | Run `pnpm run change add` and select the package                  |
 
 ## Checklist
 
